@@ -56,10 +56,6 @@ function lineLength(line: SheetLine): number {
   return line.tokens.reduce((acc, tok) => acc + tok.text.length, 0);
 }
 
-/**
- * Gives the leading word a subtle mint code-sheet tint while keeping the
- * full sentence plain, clean, and free of symbols like // or brackets.
- */
 function tokenizePlainLine(sentence: string): SheetToken[] {
   const firstSpace = sentence.indexOf(' ');
   if (firstSpace === -1) {
@@ -121,7 +117,6 @@ export function HeroIDE() {
     'explorer' | 'search' | 'git' | 'cloud'
   >('explorer');
 
-  // Single-run left-to-right typewriter engine (stays static when done)
   useEffect(() => {
     let cancelled = false;
     const timeouts: number[] = [];
@@ -202,20 +197,18 @@ export function HeroIDE() {
       id="inicio"
       className="relative overflow-hidden border-b border-white/[0.08]"
     >
-      {/* Subtle architectural radial glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-32 left-1/2 h-[520px] w-[760px] -translate-x-1/2 rounded-full bg-[#10B981]/[0.08] blur-[130px]"
+        className="pointer-events-none absolute -top-32 left-1/2 h-[300px] sm:h-[520px] w-[300px] sm:w-[760px] -translate-x-1/2 rounded-full bg-[#10B981]/[0.08] blur-[80px] sm:blur-[130px]"
       />
 
-      <div className="mx-auto max-w-[1160px] px-6 pt-10 pb-16 lg:px-10 lg:pt-14 lg:pb-20">
-        {/* Top Centered Title */}
+      <div className="mx-auto max-w-[1160px] px-4 pt-8 pb-12 sm:px-6 sm:pt-10 sm:pb-16 lg:px-10 lg:pt-14 lg:pb-20">
         <div className="mx-auto max-w-3xl text-center">
           <motion.p
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-            className="text-xs font-medium tracking-wide text-[#A7F3D0]"
+            className="text-[10px] sm:text-xs font-medium tracking-wide text-[#A7F3D0]"
           >
             {t.hero.eyebrow}
           </motion.p>
@@ -224,7 +217,7 @@ export function HeroIDE() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-3 font-display text-[clamp(2rem,4vw,3.45rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[#F3F4F6]"
+            className="mt-2 sm:mt-3 font-display text-3xl sm:text-[clamp(2rem,4vw,3.45rem)] font-bold leading-[1.1] sm:leading-[1.08] tracking-[-0.03em] text-[#F3F4F6]"
           >
             {t.hero.headlineBefore}
             <span className="bg-gradient-to-r from-[#A7F3D0] via-[#34D399] to-[#10B981] bg-clip-text text-transparent">
@@ -234,17 +227,14 @@ export function HeroIDE() {
           </motion.h1>
         </div>
 
-        {/* Primary Focal Module: Visual Studio Code–Styled Sheet with Readable Stages */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto mt-8 w-full max-w-[960px]"
+          className="mx-auto mt-6 sm:mt-8 w-full max-w-[960px]"
         >
-          <div className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.11] bg-[#161C1A] shadow-[0_28px_90px_-24px_rgba(0,0,0,0.88)]">
-            {/* VS Code Main Body: Activity Bar + Explorer Sidebar + Code-Styled Sheet */}
-            <div className="flex flex-1 min-h-[415px]">
-              {/* Left VS Code Activity Bar */}
+          <div className="flex flex-col overflow-hidden rounded-xl sm:rounded-2xl border border-white/[0.11] bg-[#161C1A] shadow-[0_28px_90px_-24px_rgba(0,0,0,0.88)]">
+            <div className="flex flex-col sm:flex-row flex-1 min-h-[300px] sm:min-h-[415px]">
               <div className="hidden sm:flex w-11 shrink-0 flex-col items-center gap-1 border-r border-white/[0.06] bg-[#111614] py-2.5">
                 {[
                   { id: 'explorer' as const, icon: Files, label: 'Explorer' },
@@ -279,7 +269,6 @@ export function HeroIDE() {
                 })}
               </div>
 
-              {/* VS Code Compact Explorer Sidebar */}
               <aside className="hidden md:flex w-44 shrink-0 flex-col border-r border-white/[0.06] bg-[#121816] py-3">
                 <div className="px-3 text-[10px] font-semibold tracking-wider text-[#9CA3AF]">
                   EXPLORER
@@ -336,24 +325,22 @@ export function HeroIDE() {
                 </div>
               </aside>
 
-              {/* Right Side: Code-Sheet Styled Editor Canvas */}
               <div className="flex flex-1 flex-col bg-[#141A18] min-w-0">
-                {/* Editor Tab Strip + Slim Progress Edge */}
                 <div className="relative flex items-center justify-between border-b border-white/[0.06] bg-[#111614]">
                   <div className="flex items-center">
-                    <div className="relative flex items-center gap-2 border-r border-white/[0.06] bg-[#141A18] px-4 py-2.5 text-xs font-medium text-[#F3F4F6]">
+                    <div className="relative flex items-center gap-2 border-r border-white/[0.06] bg-[#141A18] px-3 sm:px-4 py-2 sm:py-2.5 text-[10px] sm:text-xs font-medium text-[#F3F4F6]">
                       <span
                         aria-hidden="true"
                         className="absolute inset-x-0 top-0 h-[2px] bg-[#10B981]"
                       />
-                      <FileCode2 className="h-3.5 w-3.5 text-[#10B981]" />
-                      <span className="font-mono-code">{t.hero.ide.workspaceLabel}</span>
+                      <FileCode2 className="h-3 sm:h-3.5 w-3 sm:w-3.5 text-[#10B981]" />
+                      <span className="font-mono-code truncate max-w-[120px] sm:max-w-none">{t.hero.ide.workspaceLabel}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 px-4 font-mono-code text-[11px]">
+                  <div className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 font-mono-code text-[9px] sm:text-[11px]">
                     <span className="text-[#9CA3AF]">
-                      {completedStages}/{steps.length} {t.hero.ide.stagesLabel}
+                      {completedStages}/{steps.length} <span className="hidden sm:inline">{t.hero.ide.stagesLabel}</span>
                     </span>
                     <span
                       className={`font-semibold ${
@@ -364,7 +351,6 @@ export function HeroIDE() {
                     </span>
                   </div>
 
-                  {/* Subtle progress track under editor tab */}
                   <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/[0.04]">
                     <motion.div
                       className="h-full bg-[#10B981]"
@@ -376,9 +362,8 @@ export function HeroIDE() {
                   </div>
                 </div>
 
-                {/* Live Typewriter Code-Sheet Canvas with Original Readable Texts */}
-                <div className="flex flex-1 flex-col justify-between overflow-x-auto py-4">
-                  <div className="min-h-[312px] font-mono-code text-[12px] sm:text-[13px] leading-[1.78]">
+                <div className="flex flex-1 flex-col justify-between overflow-x-auto py-3 sm:py-4">
+                  <div className="min-h-[220px] sm:min-h-[312px] font-mono-code text-[10px] sm:text-[13px] leading-[1.6] sm:leading-[1.78]">
                     {sheetLines.map((line, idx) => {
                       const isFuture = !isDoneAll && idx > activeLineIdx;
                       if (isFuture) return null;
@@ -400,33 +385,31 @@ export function HeroIDE() {
                       return (
                         <div
                           key={`${lang}-sheet-${line.lineNum}`}
-                          className={`flex items-baseline gap-4 px-4 sm:px-5 transition-colors ${
+                          className={`flex items-baseline gap-2 sm:gap-4 px-3 sm:px-5 transition-colors ${
                             isCurrent && !line.isBlank
                               ? 'bg-[#10B981]/[0.07]'
                               : ''
                           }`}
                         >
-                          {/* Line number gutter */}
                           <span
                             aria-hidden="true"
-                            className={`w-5 shrink-0 select-none text-right text-[11px] ${
+                            className={`w-3 sm:w-5 shrink-0 select-none text-right text-[9px] sm:text-[11px] ${
                               isCurrent ? 'text-[#10B981]' : 'text-[#9CA3AF]/40'
                             }`}
                           >
                             {line.lineNum}
                           </span>
 
-                          {/* Clean readable line in VS Code sheet style */}
                           {line.isBlank ? (
                             <span className="select-none">&nbsp;</span>
                           ) : (
-                            <div className="flex flex-1 items-baseline justify-between gap-4 whitespace-pre">
-                              <span>
+                            <div className="flex flex-1 items-baseline justify-between gap-2 sm:gap-4 whitespace-pre">
+                              <span className="break-all sm:break-normal whitespace-pre-wrap sm:whitespace-pre">
                                 {renderSlicedTokens(line.tokens, visibleChars)}
                                 {isCurrent && (
                                   <span
                                     aria-hidden="true"
-                                    className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-[2px] bg-[#10B981] animate-kora-caret"
+                                    className="ml-0.5 inline-block h-2.5 sm:h-3.5 w-[2px] translate-y-[2px] bg-[#10B981] animate-kora-caret"
                                   />
                                 )}
                               </span>
@@ -436,7 +419,7 @@ export function HeroIDE() {
                                   initial={{ opacity: 0, x: 4 }}
                                   animate={{ opacity: 1, x: 0 }}
                                   transition={{ duration: 0.2 }}
-                                  className="shrink-0 text-[11px] font-semibold text-[#10B981]"
+                                  className="shrink-0 text-[9px] sm:text-[11px] font-semibold text-[#10B981] hidden sm:block"
                                 >
                                   ✓ {steps[line.stageIdx]?.statusDone ?? 'Successful'}
                                 </motion.span>
@@ -448,8 +431,7 @@ export function HeroIDE() {
                     })}
                   </div>
 
-                  {/* Subtle Output Footer Bar inside Editor */}
-                  <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/[0.06] px-5 pt-3 font-mono-code text-[11px]">
+                  <div className="mt-3 sm:mt-4 flex items-center justify-between gap-4 border-t border-white/[0.06] px-3 sm:px-5 pt-2 sm:pt-3 font-mono-code text-[9px] sm:text-[11px]">
                     <span className={isDoneAll ? 'text-[#10B981]' : 'text-[#9CA3AF]'}>
                       {isDoneAll
                         ? t.hero.ide.footerCompleted
@@ -463,10 +445,9 @@ export function HeroIDE() {
               </div>
             </div>
 
-            {/* Signature VS Code Bottom Status Bar */}
-            <div className="flex items-center justify-between gap-4 bg-[#10B981] px-3.5 py-1.5 font-mono-code text-[11px] font-semibold text-[#0D1110]">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4 bg-[#10B981] px-3 sm:px-3.5 py-1.5 sm:py-1.5 font-mono-code text-[9px] sm:text-[11px] font-semibold text-[#0D1110]">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0 w-full sm:w-auto">
+                <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0">
                   <GitBranch className="h-3 w-3" />
                   <span>main</span>
                 </span>
@@ -478,7 +459,7 @@ export function HeroIDE() {
                 </span>
               </div>
 
-              <div className="flex items-center gap-3 shrink-0">
+              <div className="flex items-center gap-3 shrink-0 hidden sm:flex">
                 <span className="inline-flex items-center gap-1 whitespace-nowrap">
                   <Globe className="h-3 w-3" />
                   <span>KoraBase Cloud</span>
@@ -488,23 +469,22 @@ export function HeroIDE() {
           </div>
         </motion.div>
 
-        {/* Below Workbench: Concise Value Proposition & Primary Actions */}
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto mt-10 max-w-3xl text-center"
+          className="mx-auto mt-8 sm:mt-10 max-w-3xl text-center"
         >
-          <p className="mx-auto max-w-2xl text-[16px] leading-relaxed text-[#9CA3AF]">
+          <p className="mx-auto max-w-2xl text-sm sm:text-[16px] leading-relaxed text-[#9CA3AF]">
             {t.hero.description}
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
+          <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4">
             <button
               type="button"
               onClick={openContact}
               onMouseEnter={() => soundEngine.playHover()}
-              className="group inline-flex items-center gap-2.5 rounded-lg bg-[#10B981] px-6 py-3 text-sm font-semibold text-[#0D1110] whitespace-nowrap shrink-0 transition-all duration-150 hover:bg-[#34D399] active:scale-[0.98]"
+              className="group flex-1 sm:flex-none justify-center inline-flex items-center gap-2.5 rounded-lg bg-[#10B981] px-6 py-3.5 sm:py-3 text-sm font-semibold text-[#0D1110] whitespace-nowrap shrink-0 transition-all duration-150 hover:bg-[#34D399] active:scale-[0.98]"
             >
               {t.hero.primaryCta}
               <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5" />
@@ -517,7 +497,7 @@ export function HeroIDE() {
                 navigate('projects');
               }}
               onMouseEnter={() => soundEngine.playHover()}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-[#161C1A]/80 px-5 py-3 text-sm font-medium text-[#F3F4F6] whitespace-nowrap shrink-0 transition-colors duration-150 hover:border-[#10B981]/40 hover:bg-[#161C1A]"
+              className="flex-1 sm:flex-none justify-center inline-flex items-center gap-2 rounded-lg border border-white/12 bg-[#161C1A]/80 px-5 py-3.5 sm:py-3 text-sm font-medium text-[#F3F4F6] whitespace-nowrap shrink-0 transition-colors duration-150 hover:border-[#10B981]/40 hover:bg-[#161C1A]"
             >
               {t.hero.secondaryCta}
             </a>
