@@ -1,0 +1,8 @@
+{
+  "name": "KoraBase",
+  "description": "Innova y automatiza con KoraBase: desarrollo de software a medida, bases de datos, infraestructura cloud, sitios web, desarrollo móvil Android e integración con inteligencia artificial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
