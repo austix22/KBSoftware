@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: '/KBSoftware/', // <-- AQUÍ ESTÁ EL CAMBIO PARA GITHUB PAGES
     plugins: [
       react(),
       tailwindcss(),
