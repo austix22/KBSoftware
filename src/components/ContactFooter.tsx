@@ -116,9 +116,11 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
             {/* Modal Header Bar */}
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.08] bg-[#111614]/95 px-6 py-4 backdrop-blur-md sm:px-8">
               <div className="flex items-center gap-2.5">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#10B981]/18 text-[#10B981]">
-                  <Mail className="h-3.5 w-3.5" />
-                </span>
+                <img
+                  src="/assets/aistudio/Generated_Image_December_22__2026_-_1_08PM_fcd0d21d.png"
+                  alt="KoraBase logo"
+                  className="h-7 w-7 object-contain shrink-0"
+                />
                 <div>
                   <p className="text-xs font-semibold text-[#10B981]">
                     {t.contact.eyebrow}
@@ -400,9 +402,16 @@ export function SiteFooter() {
             <a
               href={routeToHash('home')}
               onClick={(e) => handleGo(e, 'home')}
-              className="font-display text-lg font-bold tracking-tight text-[#F3F4F6]"
+              className="inline-flex items-center gap-2 font-display text-lg font-bold tracking-tight text-[#F3F4F6]"
             >
-              Kora<span className="text-[#10B981]">Base</span>
+              <img
+                src="/assets/aistudio/Generated_Image_December_22__2026_-_1_08PM_fcd0d21d.png"
+                alt="KoraBase logo"
+                className="h-6 w-6 object-contain shrink-0"
+              />
+              <span>
+                Kora<span className="text-[#10B981]">Base</span>
+              </span>
             </a>
             <p className="mt-1.5 text-xs text-[#9CA3AF]">
               {t.contact.footer.tagline}

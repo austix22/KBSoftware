@@ -56,14 +56,21 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-50 h-16 border-b border-white/[0.08] bg-[#0D1110]/85 backdrop-blur-md">
       <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-8 px-6 lg:px-10">
-        {/* Zone 1: Single clean wordmark */}
+        {/* Zone 1: Brand icon + clean wordmark */}
         <a
           href={routeToHash('home')}
           onClick={(e) => handleRouteClick(e, 'home')}
           onMouseEnter={() => soundEngine.playHover()}
-          className="font-display text-xl font-bold tracking-tight text-[#F3F4F6] whitespace-nowrap shrink-0 transition-opacity duration-150 hover:opacity-90"
+          className="inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#F3F4F6] whitespace-nowrap shrink-0 transition-opacity duration-150 hover:opacity-90"
         >
-          Kora<span className="text-[#10B981]">Base</span>
+          <img
+            src="/assets/aistudio/Generated_Image_December_22__2026_-_1_08PM_fcd0d21d.png"
+            alt="KoraBase logo"
+            className="h-8 w-8 object-contain shrink-0"
+          />
+          <span>
+            Kora<span className="text-[#10B981]">Base</span>
+          </span>
         </a>
 
         {/* Zone 2: 4 concise single-line page links */}

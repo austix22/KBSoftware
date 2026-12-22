@@ -1,44 +1,74 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Blocks,
   Check,
   ChevronDown,
-  Cloud,
-  Code2,
-  Database,
   FileCode2,
   Files,
   GitBranch,
   Globe,
-  Loader2,
   Search,
-  Server,
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLanguage } from '../i18n/LanguageContext';
 import { useRouter, routeToHash } from '../router/RouterContext';
 import { soundEngine } from '../utils/soundEngine';
 
-type StepPhase = 'idle' | 'typing' | 'verifying' | 'done';
+type TokenKind = 'heading' | 'accent' | 'text' | 'detail';
 
-function StepIcon({
-  icon,
-  className,
-}: {
-  icon: 'code' | 'db' | 'server' | 'cloud';
-  className?: string;
-}) {
-  switch (icon) {
-    case 'code':
-      return <Code2 className={className} />;
-    case 'db':
-      return <Database className={className} />;
-    case 'server':
-      return <Server className={className} />;
-    case 'cloud':
-      return <Cloud className={className} />;
+interface SheetToken {
+  text: string;
+  kind: TokenKind;
+}
+
+interface SheetLine {
+  lineNum: number;
+  stageIdx: number; // -1 for header/blank, 0..3 for stages
+  isStagePrimary?: boolean;
+  isStageEnd?: boolean;
+  isBlank?: boolean;
+  tokens: SheetToken[];
+}
+
+const TOKEN_COLORS: Record<TokenKind, string> = {
+  heading: 'text-[#10B981] font-semibold',
+  accent: 'text-[#A7F3D0] font-medium',
+  text: 'text-[#F3F4F6]',
+  detail: 'text-[#9CA3AF]',
+};
+
+function renderSlicedTokens(tokens: SheetToken[], maxChars: number) {
+  let remaining = maxChars;
+  return tokens.map((tok, idx) => {
+    if (remaining <= 0) return null;
+    const slice = tok.text.slice(0, remaining);
+    remaining -= slice.length;
+    return (
+      <span key={idx} className={TOKEN_COLORS[tok.kind]}>
+        {slice}
+      </span>
+    );
+  });
+}
+
+function lineLength(line: SheetLine): number {
+  return line.tokens.reduce((acc, tok) => acc + tok.text.length, 0);
+}
+
+/**
+ * Gives the leading word a subtle mint code-sheet tint while keeping the
+ * full sentence plain, clean, and free of symbols like // or brackets.
+ */
+function tokenizePlainLine(sentence: string): SheetToken[] {
+  const firstSpace = sentence.indexOf(' ');
+  if (firstSpace === -1) {
+    return [{ text: sentence, kind: 'text' }];
   }
+  return [
+    { text: sentence.slice(0, firstSpace), kind: 'accent' },
+    { text: sentence.slice(firstSpace), kind: 'text' },
+  ];
 }
 
 export function HeroIDE() {
@@ -46,14 +76,52 @@ export function HeroIDE() {
   const { navigate, openContact } = useRouter();
   const steps = t.hero.ide.steps;
 
-  const [currentStep, setCurrentStep] = useState<number>(0);
+  const sheetLines: SheetLine[] = useMemo(() => {
+    const lines: SheetLine[] = [
+      {
+        lineNum: 1,
+        stageIdx: -1,
+        tokens: [{ text: t.hero.ide.buildingTitle, kind: 'heading' }],
+      },
+      { lineNum: 2, stageIdx: -1, isBlank: true, tokens: [] },
+    ];
+
+    let num = 3;
+    steps.forEach((step, idx) => {
+      lines.push({
+        lineNum: num++,
+        stageIdx: idx,
+        isStagePrimary: true,
+        tokens: tokenizePlainLine(step.typedText),
+      });
+      lines.push({
+        lineNum: num++,
+        stageIdx: idx,
+        isStageEnd: true,
+        tokens: [{ text: `  ${step.subtitle}`, kind: 'detail' }],
+      });
+      if (idx < steps.length - 1) {
+        lines.push({
+          lineNum: num++,
+          stageIdx: idx,
+          isBlank: true,
+          tokens: [],
+        });
+      }
+    });
+
+    return lines;
+  }, [steps, t.hero.ide.buildingTitle]);
+
+  const [activeLineIdx, setActiveLineIdx] = useState<number>(0);
   const [typedChars, setTypedChars] = useState<number>(0);
-  const [stepPhase, setStepPhase] = useState<StepPhase>('typing');
+  const [completedStages, setCompletedStages] = useState<number>(0);
+  const [isDoneAll, setIsDoneAll] = useState<boolean>(false);
   const [activeActivity, setActiveActivity] = useState<
     'explorer' | 'search' | 'git' | 'cloud'
   >('explorer');
 
-  // Letter-by-letter left-to-right typewriter & stage progression engine
+  // Single-run left-to-right typewriter engine (stays static when done)
   useEffect(() => {
     let cancelled = false;
     const timeouts: number[] = [];
@@ -64,59 +132,70 @@ export function HeroIDE() {
         timeouts.push(id);
       });
 
-    const runSequence = async () => {
-      setCurrentStep(0);
+    const runTyping = async () => {
+      setActiveLineIdx(0);
       setTypedChars(0);
-      setStepPhase('typing');
+      setCompletedStages(0);
+      setIsDoneAll(false);
 
-      for (let stepIdx = 0; stepIdx < steps.length; stepIdx++) {
+      for (let i = 0; i < sheetLines.length; i++) {
         if (cancelled) return;
-        const step = steps[stepIdx];
-        setCurrentStep(stepIdx);
-        setStepPhase('typing');
+        const line = sheetLines[i];
+        setActiveLineIdx(i);
         setTypedChars(0);
 
-        for (let charIdx = 1; charIdx <= step.typedText.length; charIdx++) {
-          if (cancelled) return;
-          setTypedChars(charIdx);
-          if (charIdx % 3 === 0) {
-            soundEngine.playKeystroke();
-          }
-          await wait(30);
+        if (line.isBlank) {
+          await wait(110);
+          continue;
         }
 
-        if (cancelled) return;
-        setStepPhase('verifying');
-        await wait(520);
+        const fullText = line.tokens.map((tok) => tok.text).join('');
+        const totalLen = fullText.length;
+        const speedMs = line.tokens[0]?.kind === 'detail' ? 16 : 26;
 
-        if (cancelled) return;
-        setStepPhase('done');
-        soundEngine.playStepCheck();
-        await wait(420);
+        for (let c = 1; c <= totalLen; c++) {
+          if (cancelled) return;
+          setTypedChars(c);
+          const ch = fullText[c - 1];
+          if (ch === ' ') {
+            soundEngine.playKeystroke(true);
+          } else if (c % 3 === 1) {
+            soundEngine.playKeystroke(false);
+          }
+          await wait(speedMs);
+        }
+
+        if (line.isStageEnd && line.stageIdx >= 0) {
+          await wait(300);
+          if (cancelled) return;
+          setCompletedStages(line.stageIdx + 1);
+          soundEngine.playStepCheck();
+          await wait(240);
+        } else {
+          await wait(120);
+        }
       }
 
       if (cancelled) return;
-      setCurrentStep(steps.length);
+      setActiveLineIdx(sheetLines.length);
+      setIsDoneAll(true);
       soundEngine.playBuildSuccess();
     };
 
-    runSequence();
+    runTyping();
 
     return () => {
       cancelled = true;
       timeouts.forEach((id) => window.clearTimeout(id));
     };
-  }, [lang, steps]);
+  }, [lang, sheetLines]);
 
-  const allCompleted = currentStep >= steps.length;
-  const completedCount = allCompleted
-    ? steps.length
-    : stepPhase === 'done'
-      ? currentStep + 1
-      : currentStep;
-
-  const progressPercent = (completedCount / steps.length) * 100;
-  const activeStepData = steps[Math.min(currentStep, steps.length - 1)];
+  const currentLine = sheetLines[Math.min(activeLineIdx, sheetLines.length - 1)];
+  const currentStageIdx = isDoneAll
+    ? steps.length - 1
+    : Math.max(0, currentLine?.stageIdx ?? 0);
+  const activeStepData = steps[Math.min(currentStageIdx, steps.length - 1)];
+  const progressPercent = (completedStages / steps.length) * 100;
 
   return (
     <section
@@ -155,7 +234,7 @@ export function HeroIDE() {
           </motion.h1>
         </div>
 
-        {/* Primary Focal Module First: Visual Studio Code–Inspired Animated Build Workbench */}
+        {/* Primary Focal Module: Visual Studio Code–Styled Sheet with Readable Stages */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -163,8 +242,8 @@ export function HeroIDE() {
           className="mx-auto mt-8 w-full max-w-[960px]"
         >
           <div className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.11] bg-[#161C1A] shadow-[0_28px_90px_-24px_rgba(0,0,0,0.88)]">
-            {/* VS Code Main Body: Activity Bar + Explorer Sidebar + Editor Canvas */}
-            <div className="flex flex-1 min-h-[430px]">
+            {/* VS Code Main Body: Activity Bar + Explorer Sidebar + Code-Styled Sheet */}
+            <div className="flex flex-1 min-h-[415px]">
               {/* Left VS Code Activity Bar */}
               <div className="hidden sm:flex w-11 shrink-0 flex-col items-center gap-1 border-r border-white/[0.06] bg-[#111614] py-2.5">
                 {[
@@ -213,11 +292,9 @@ export function HeroIDE() {
 
                 <div className="mt-2 space-y-0.5 px-2">
                   {steps.map((step, idx) => {
-                    const isDone =
-                      allCompleted ||
-                      idx < currentStep ||
-                      (idx === currentStep && stepPhase === 'done');
-                    const isCurrent = !allCompleted && idx === currentStep;
+                    const isDone = isDoneAll || idx < completedStages;
+                    const isCurrent =
+                      !isDoneAll && currentLine?.stageIdx === idx && !isDone;
 
                     return (
                       <div
@@ -259,12 +336,12 @@ export function HeroIDE() {
                 </div>
               </aside>
 
-              {/* Main VS Code Editor Surface */}
-              <div className="flex flex-1 flex-col bg-[#161C1A]">
-                {/* VS Code Editor Tab Strip */}
-                <div className="flex items-center justify-between border-b border-white/[0.06] bg-[#111614]">
+              {/* Right Side: Code-Sheet Styled Editor Canvas */}
+              <div className="flex flex-1 flex-col bg-[#141A18] min-w-0">
+                {/* Editor Tab Strip + Slim Progress Edge */}
+                <div className="relative flex items-center justify-between border-b border-white/[0.06] bg-[#111614]">
                   <div className="flex items-center">
-                    <div className="relative flex items-center gap-2 border-r border-white/[0.06] bg-[#161C1A] px-4 py-2.5 text-xs font-medium text-[#F3F4F6]">
+                    <div className="relative flex items-center gap-2 border-r border-white/[0.06] bg-[#141A18] px-4 py-2.5 text-xs font-medium text-[#F3F4F6]">
                       <span
                         aria-hidden="true"
                         className="absolute inset-x-0 top-0 h-[2px] bg-[#10B981]"
@@ -274,175 +351,112 @@ export function HeroIDE() {
                     </div>
                   </div>
 
-                  <div className="px-4 font-mono-code text-[11px] text-[#9CA3AF]">
-                    {completedCount}/{steps.length} {t.hero.ide.stagesLabel}
+                  <div className="flex items-center gap-3 px-4 font-mono-code text-[11px]">
+                    <span className="text-[#9CA3AF]">
+                      {completedStages}/{steps.length} {t.hero.ide.stagesLabel}
+                    </span>
+                    <span
+                      className={`font-semibold ${
+                        isDoneAll ? 'text-[#10B981]' : 'text-[#A7F3D0]'
+                      }`}
+                    >
+                      {Math.round(progressPercent)}%
+                    </span>
+                  </div>
+
+                  {/* Subtle progress track under editor tab */}
+                  <div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/[0.04]">
+                    <motion.div
+                      className="h-full bg-[#10B981]"
+                      animate={{
+                        width: `${isDoneAll ? 100 : Math.max(4, progressPercent)}%`,
+                      }}
+                      transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    />
                   </div>
                 </div>
 
-                {/* Interactive Typewriter Build Execution Canvas */}
-                <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
-                  <div>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-2.5">
-                        <span
-                          className={`flex h-7 w-7 items-center justify-center rounded-md ${
-                            allCompleted
-                              ? 'bg-[#10B981]/20 text-[#10B981]'
-                              : 'bg-[#10B981]/15 text-[#A7F3D0]'
+                {/* Live Typewriter Code-Sheet Canvas with Original Readable Texts */}
+                <div className="flex flex-1 flex-col justify-between overflow-x-auto py-4">
+                  <div className="min-h-[312px] font-mono-code text-[12px] sm:text-[13px] leading-[1.78]">
+                    {sheetLines.map((line, idx) => {
+                      const isFuture = !isDoneAll && idx > activeLineIdx;
+                      if (isFuture) return null;
+
+                      const isCurrent = !isDoneAll && idx === activeLineIdx;
+                      const isPast = isDoneAll || idx < activeLineIdx;
+
+                      if (isCurrent && !line.isBlank && typedChars === 0) {
+                        return null;
+                      }
+
+                      const totalLen = lineLength(line);
+                      const visibleChars = isPast ? totalLen : typedChars;
+                      const stageDone =
+                        line.isStagePrimary &&
+                        line.stageIdx >= 0 &&
+                        (isDoneAll || completedStages > line.stageIdx);
+
+                      return (
+                        <div
+                          key={`${lang}-sheet-${line.lineNum}`}
+                          className={`flex items-baseline gap-4 px-4 sm:px-5 transition-colors ${
+                            isCurrent && !line.isBlank
+                              ? 'bg-[#10B981]/[0.07]'
+                              : ''
                           }`}
                         >
-                          {allCompleted ? (
-                            <Check className="h-4 w-4 stroke-[2.5]" />
-                          ) : (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          )}
-                        </span>
-                        <div>
-                          <p className="font-display text-lg font-semibold text-[#F3F4F6]">
-                            {allCompleted
-                              ? t.hero.ide.readyTitle
-                              : t.hero.ide.buildingTitle}
-                          </p>
-                          <p className="font-mono-code text-[11px] text-[#9CA3AF]">
-                            {allCompleted
-                              ? t.hero.ide.readySubtitle
-                              : t.hero.ide.footerRunning}
-                          </p>
-                        </div>
-                      </div>
-
-                      <span
-                        className={`font-mono-code text-xs font-semibold ${
-                          allCompleted ? 'text-[#10B981]' : 'text-[#A7F3D0]'
-                        }`}
-                      >
-                        {Math.round(progressPercent)}%
-                      </span>
-                    </div>
-
-                    {/* VS Code Progress Bar */}
-                    <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
-                      <motion.div
-                        className="h-full rounded-full"
-                        animate={{
-                          width: `${allCompleted ? 100 : Math.max(8, progressPercent)}%`,
-                          backgroundColor: allCompleted
-                            ? '#10B981'
-                            : activeStepData.accentHex,
-                        }}
-                        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                      />
-                    </div>
-
-                    {/* Letter-by-Letter Animated Stage Stack — clean borderless rows */}
-                    <div className="mt-6 min-h-[264px] divide-y divide-white/[0.06]">
-                      {steps.map((step, idx) => {
-                        const isPast = allCompleted || idx < currentStep;
-                        const isCurrent = !allCompleted && idx === currentStep;
-                        const isDone = isPast || (isCurrent && stepPhase === 'done');
-                        const isFuture = !allCompleted && idx > currentStep;
-
-                        if (isFuture) return null;
-                        if (isCurrent && stepPhase === 'typing' && typedChars === 0) {
-                          return null;
-                        }
-
-                        const displayText =
-                          isPast || (isCurrent && stepPhase !== 'typing')
-                            ? step.typedText
-                            : step.typedText.slice(0, typedChars);
-
-                        return (
-                          <motion.div
-                            key={`${lang}-${step.id}`}
-                            initial={{ opacity: 0, y: 6 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                            className="py-3.5 first:pt-1"
+                          {/* Line number gutter */}
+                          <span
+                            aria-hidden="true"
+                            className={`w-5 shrink-0 select-none text-right text-[11px] ${
+                              isCurrent ? 'text-[#10B981]' : 'text-[#9CA3AF]/40'
+                            }`}
                           >
-                            <div className="flex items-center justify-between gap-4">
-                              <div className="flex items-center gap-3 min-w-0">
-                                <span
-                                  className={`flex h-6 w-6 shrink-0 items-center justify-center transition-colors ${
-                                    isDone ? 'text-[#10B981]' : 'text-[#A7F3D0]'
-                                  }`}
-                                >
-                                  {isDone ? (
-                                    <motion.span
-                                      initial={{ scale: 0.4, opacity: 0 }}
-                                      animate={{ scale: 1, opacity: 1 }}
-                                      transition={{
-                                        type: 'spring',
-                                        stiffness: 520,
-                                        damping: 22,
-                                      }}
-                                    >
-                                      <Check className="h-4 w-4 stroke-[2.5]" />
-                                    </motion.span>
-                                  ) : isCurrent && stepPhase === 'verifying' ? (
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                  ) : (
-                                    <StepIcon icon={step.icon} className="h-4 w-4" />
-                                  )}
-                                </span>
+                            {line.lineNum}
+                          </span>
 
-                                <div className="min-w-0">
-                                  <p className="font-mono-code text-xs sm:text-[13px] font-medium text-[#F3F4F6] leading-snug">
-                                    <span>{displayText}</span>
-                                    {isCurrent && stepPhase === 'typing' && (
-                                      <span
-                                        aria-hidden="true"
-                                        className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-[2px] bg-[#10B981] animate-kora-caret"
-                                      />
-                                    )}
-                                  </p>
-
-                                  <p className="mt-0.5 font-mono-code text-[11px] text-[#9CA3AF]">
-                                    {step.subtitle}
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-2 shrink-0">
-                                {isDone ? (
-                                  <motion.span
-                                    initial={{ opacity: 0, x: 6 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{ duration: 0.2 }}
-                                    className="font-mono-code text-xs font-semibold text-[#10B981]"
-                                  >
-                                    ✓ {step.statusDone}
-                                  </motion.span>
-                                ) : isCurrent && stepPhase === 'verifying' ? (
-                                  <span className="font-mono-code text-[11px] text-[#A7F3D0]">
-                                    {t.hero.ide.verifying}
-                                  </span>
-                                ) : (
-                                  <span className="font-mono-code text-[11px] text-[#9CA3AF]">
-                                    {t.hero.ide.inProgress}
-                                  </span>
+                          {/* Clean readable line in VS Code sheet style */}
+                          {line.isBlank ? (
+                            <span className="select-none">&nbsp;</span>
+                          ) : (
+                            <div className="flex flex-1 items-baseline justify-between gap-4 whitespace-pre">
+                              <span>
+                                {renderSlicedTokens(line.tokens, visibleChars)}
+                                {isCurrent && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="ml-0.5 inline-block h-3.5 w-[2px] translate-y-[2px] bg-[#10B981] animate-kora-caret"
+                                  />
                                 )}
-                              </div>
+                              </span>
+
+                              {stageDone && (
+                                <motion.span
+                                  initial={{ opacity: 0, x: 4 }}
+                                  animate={{ opacity: 1, x: 0 }}
+                                  transition={{ duration: 0.2 }}
+                                  className="shrink-0 text-[11px] font-semibold text-[#10B981]"
+                                >
+                                  ✓ {steps[line.stageIdx]?.statusDone ?? 'Successful'}
+                                </motion.span>
+                              )}
                             </div>
-                          </motion.div>
-                        );
-                      })}
-                    </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
 
-                  {/* Completion Summary Footer inside Editor */}
-                  <div className="mt-5 flex items-center justify-between gap-4 border-t border-white/[0.07] pt-3.5 font-mono-code text-[11px]">
-                    <span className={allCompleted ? 'text-[#10B981]' : 'text-[#9CA3AF]'}>
-                      {allCompleted
+                  {/* Subtle Output Footer Bar inside Editor */}
+                  <div className="mt-4 flex items-center justify-between gap-4 border-t border-white/[0.06] px-5 pt-3 font-mono-code text-[11px]">
+                    <span className={isDoneAll ? 'text-[#10B981]' : 'text-[#9CA3AF]'}>
+                      {isDoneAll
                         ? t.hero.ide.footerCompleted
-                        : `${Math.min(currentStep + 1, steps.length)}/${steps.length} · ${
-                            stepPhase === 'verifying'
-                              ? t.hero.ide.verifying
-                              : t.hero.ide.inProgress
-                          }`}
+                        : t.hero.ide.footerRunning}
                     </span>
                     <span className="hidden sm:inline text-[#9CA3AF]/80">
-                      {allCompleted ? t.hero.ide.totalTime : 'KoraBase Runner'}
+                      {isDoneAll ? t.hero.ide.totalTime : 'KoraBase Runner'}
                     </span>
                   </div>
                 </div>
@@ -458,7 +472,7 @@ export function HeroIDE() {
                 </span>
                 <span className="hidden sm:inline opacity-60">·</span>
                 <span className="truncate">
-                  {allCompleted
+                  {isDoneAll
                     ? t.hero.ide.deploySuccessful
                     : `${activeStepData.folder}/${activeStepData.file}`}
                 </span>
@@ -474,7 +488,7 @@ export function HeroIDE() {
           </div>
         </motion.div>
 
-        {/* Below Workbench: Description, Primary Actions & Factual Spec Strip */}
+        {/* Below Workbench: Concise Value Proposition & Primary Actions */}
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}

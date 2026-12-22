@@ -32,6 +32,7 @@ function AppPages() {
                 <>
                   <HeroIDE />
                   <ServicesSection />
+                  <ProjectsSection />
                   <HomeExploreStrip />
                 </>
               )}
