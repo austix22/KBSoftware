@@ -42,6 +42,7 @@ export function Navbar() {
 
   const handleRouteClick = (e: MouseEvent<HTMLAnchorElement>, target: PageRoute) => {
     e.preventDefault();
+    soundEngine.playTab();
     navigate(target);
     setMobileOpen(false);
   };
@@ -54,29 +55,29 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 h-16 border-b border-white/[0.08] bg-[#0D1110]/85 backdrop-blur-md">
-      <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between gap-8 px-6 lg:px-10">
+    <header className="sticky top-0 z-50 w-full border-b border-white/[0.08] bg-[#0D1110]/90 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 sm:gap-8 px-4 sm:px-6 lg:px-10">
         {/* Zone 1: Brand icon + clean wordmark */}
         <a
           href={routeToHash('home')}
           onClick={(e) => handleRouteClick(e, 'home')}
           onMouseEnter={() => soundEngine.playHover()}
-          className="inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-[#F3F4F6] whitespace-nowrap shrink-0 transition-opacity duration-150 hover:opacity-90"
+          className="inline-flex items-center gap-2 sm:gap-2.5 font-display text-lg sm:text-xl font-bold tracking-tight text-[#F3F4F6] whitespace-nowrap shrink-0 transition-opacity duration-150 hover:opacity-90"
         >
           <img
             src="/assets/aistudio/Generated_Image_December_22__2026_-_1_08PM_fcd0d21d.png"
             alt="KoraBase logo"
-            className="h-8 w-8 object-contain shrink-0"
+            className="h-7 w-7 sm:h-8 sm:w-8 object-contain shrink-0"
           />
           <span>
             Kora<span className="text-[#10B981]">Base</span>
           </span>
         </a>
 
-        {/* Zone 2: 4 concise single-line page links */}
+        {/* Zone 2: 4 concise single-line page links (Desktop) */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-8 text-sm font-medium text-[#9CA3AF]"
+          className="hidden md:flex items-center gap-6 lg:gap-8 text-sm font-medium text-[#9CA3AF]"
         >
           {navLinks.map((link) => {
             const isActive = route === link.route;
@@ -104,7 +105,7 @@ export function Navbar() {
         </nav>
 
         {/* Zone 3: Compact Language Selector + Primary Action */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Clean Language Switcher Dropdown */}
           <div ref={dropdownRef} className="relative">
             <button
@@ -117,7 +118,7 @@ export function Navbar() {
                 setLangMenuOpen((prev) => !prev);
               }}
               onMouseEnter={() => soundEngine.playHover()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#161C1A]/80 px-2.5 py-2 text-xs font-medium text-[#F3F4F6] whitespace-nowrap shrink-0 transition-colors hover:border-[#10B981]/40 hover:bg-[#161C1A]"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#161C1A]/80 px-2.5 py-1.5 sm:py-2 text-xs font-medium text-[#F3F4F6] whitespace-nowrap shrink-0 transition-colors hover:border-[#10B981]/40 hover:bg-[#161C1A]"
             >
               <Globe className="h-3.5 w-3.5 text-[#A7F3D0]" />
               <span className="font-mono-code">{currentLangObj.shortLabel}</span>
@@ -137,7 +138,7 @@ export function Navbar() {
                   transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
                   role="listbox"
                   aria-label={t.nav.selectLanguage}
-                  className="absolute right-0 mt-2 w-40 overflow-hidden rounded-xl border border-white/12 bg-[#161C1A] p-1 shadow-2xl"
+                  className="absolute right-0 mt-2 w-40 overflow-hidden rounded-xl border border-white/12 bg-[#161C1A] p-1 shadow-2xl z-50"
                 >
                   {LANGUAGES.map((option) => {
                     const active = option.code === lang;
@@ -194,7 +195,7 @@ export function Navbar() {
               soundEngine.playClick();
               setMobileOpen((prev) => !prev);
             }}
-            className="inline-flex md:hidden h-10 w-10 items-center justify-center rounded-lg border border-white/10 text-[#F3F4F6] transition-colors hover:bg-white/5"
+            className="inline-flex md:hidden h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-[#F3F4F6] transition-colors hover:bg-white/5 active:bg-white/10"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -205,13 +206,13 @@ export function Navbar() {
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className="md:hidden border-b border-white/10 bg-[#161C1A] px-6 py-5"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            className="md:hidden overflow-hidden border-t border-white/10 bg-[#161C1A] px-4 py-4"
           >
-            <nav className="flex flex-col gap-4">
+            <nav className="flex flex-col gap-1.5">
               {navLinks.map((link) => {
                 const isActive = route === link.route;
                 return (
@@ -220,23 +221,25 @@ export function Navbar() {
                     href={routeToHash(link.route)}
                     aria-current={isActive ? 'page' : undefined}
                     onClick={(e) => handleRouteClick(e, link.route)}
-                    className={`text-base font-medium transition-colors ${
+                    className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-base font-medium transition-colors ${
                       isActive
-                        ? 'text-[#10B981]'
-                        : 'text-[#F3F4F6] hover:text-[#A7F3D0]'
+                        ? 'bg-[#10B981]/15 text-[#10B981] font-semibold'
+                        : 'text-[#F3F4F6] hover:bg-white/5 hover:text-[#A7F3D0]'
                     }`}
                   >
-                    {link.label}
+                    <span>{link.label}</span>
+                    {isActive && <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />}
                   </a>
                 );
               })}
               <button
                 type="button"
                 onClick={() => {
+                  soundEngine.playClick();
                   setMobileOpen(false);
                   openContact();
                 }}
-                className="mt-2 inline-flex items-center justify-center rounded-lg bg-[#10B981] px-4 py-2.5 text-sm font-semibold text-[#0D1110]"
+                className="mt-3 flex w-full items-center justify-center rounded-lg bg-[#10B981] px-4 py-3 text-sm font-semibold text-[#0D1110] active:scale-[0.98] transition-transform"
               >
                 {t.nav.cta}
               </button>
